@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Caesar Cipher Pro Tool</title>
+    <link rel="icon" href="pepe.jpg">
+    <style>
+        /* CSS Styling */
+        :root {
+            --main-bg: #2c3e50;
+            --container-bg: #34495e;
+            --accent-enc: #ff6b6b;
+            --accent-dec: #4ecdc4;
+            --text-cyan: #00ffff;
+            --text-pink: #ff00ff;
+            --result-color: #f1c40f;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--main-bg);
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .caesar-tool-container {
+            width: 100%;
+            max-width: 450px;
+            padding: 30px;
+            background: var(--container-bg);
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+        }
+
+        /* Wheel Styling */
+        .wheel-wrapper {
+            position: relative;
+            width: 260px;
+            height: 260px;
+            margin: 0 auto 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #outerRing {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border: 2px solid var(--text-cyan);
+            border-radius: 50%;
+        }
+
+        #innerRing {
+            position: absolute;
+            width: 72%;
+            height: 72%;
+            border: 2px solid var(--text-pink);
+            border-radius: 50%;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .ring span {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            text-align: center;
+            font-weight: bold;
+            display: block;
+        }
+
+        .center-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--accent-enc);
+            border-radius: 50%;
+            z-index: 5;
+        }
+
+        /* Input Styling */
+        .input-group {
+            text-align: left;
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            color: #bdc3c7;
+            margin-bottom: 8px;
+        }
+
+        input[type="number"], textarea {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            border: none;
+            background: #2c3e50;
+            color: white;
+            font-size: 16px;
+            box-sizing: border-box;
+            outline: none;
+        }
+
+        textarea {
+            height: 80px;
+            resize: none;
+            font-size: 18px;
+        }
+
+        /* Button Styling */
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        button {
+            flex: 1;
+            padding: 14px;
+            border-radius: 10px;
+            border: none;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+            text-transform: uppercase;
+        }
+
+        #encBtn { background: var(--accent-enc); }
+        #decBtn { background: var(--accent-dec); opacity: 0.6; }
+
+        button:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+
+        /* Result Area */
+        .result-box {
+            background: rgba(0,0,0,0.3);
+            min-height: 60px;
+            padding: 15px;
+            border-radius: 10px;
+            word-break: break-all;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 22px;
+            color: var(--result-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+
+<div class="caesar-tool-container">
+    <h2 style="margin-top: 0; color: #4ecdc4;">🚀 Caesar Cipher Pro</h2>
+
+    <div class="wheel-wrapper">
+        <div id="outerRing" class="ring"></div>
+        <div id="innerRing" class="ring"></div>
+        <div class="center-dot"></div>
+    </div>
+
+    <div class="input-group">
+        <label>Shift Key (Rotation):</label>
+        <input type="number" id="shiftVal" value="3" min="0" max="25" oninput="syncRotation()">
+    </div>
+
+    <div class="input-group">
+        <label>Input Text:</label>
+        <textarea id="mainInput" oninput="runCipher()" placeholder=""></textarea>
+    </div>
+
+    <div class="btn-group">
+        <button onclick="setMode('encrypt')" id="encBtn">Encrypt 🔒</button>
+        <button onclick="setMode('decrypt')" id="decBtn">Decrypt 🔓</button>
+    </div>
+
+    <div class="input-group">
+        <label>Result:</label>
+        <div id="cipherResult" class="result-box"></div>
+    </div>
+</div>
+
+<script>
+    const alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    let currentMode = 'encrypt';
+
+    
+    function initWheels() {
+        const outR = document.getElementById('outerRing');
+        const innR = document.getElementById('innerRing');
+        
+        for (let i = 0; i < 26; i++) {
+            const angle = (i * 360 / 26) - 90;
+            const radiusOut = 115;
+            const radiusInn = 80;
+
+            // Outer Ring Letters
+            const spanOut = document.createElement('span');
+            spanOut.innerText = alpha[i];
+            spanOut.style.left = '50%'; spanOut.style.top = '50%';
+            spanOut.style.transform = `translate(-50%, -50%) rotate(${angle}deg) translate(${radiusOut}px) rotate(${-angle}deg)`;
+            spanOut.style.color = 'var(--text-cyan)';
+            outR.appendChild(spanOut);
+
+            // Inner Ring Letters
+            const spanInn = document.createElement('span');
+            spanInn.innerText = alpha[i];
+            spanInn.style.left = '50%'; spanInn.style.top = '50%';
+            spanInn.style.transform = `translate(-50%, -50%) rotate(${angle}deg) translate(${radiusInn}px) rotate(${-angle}deg)`;
+            spanInn.style.color = 'var(--text-pink)';
+            spanInn.style.fontSize = '13px';
+            innR.appendChild(spanInn);
+        }
+    }
+
+ 
+    function syncRotation() {
+        let s = parseInt(document.getElementById('shiftVal').value) || 0;
+        const innerRing = document.getElementById('innerRing');
+        
+        let rotationAngle = (currentMode === 'encrypt') ? (s % 26) : -(s % 26);
+        innerRing.style.transform = `rotate(${(rotationAngle * 360 / 26)}deg)`;
+        runCipher();
+    }
+
+    function setMode(mode) {
+        currentMode = mode;
+        document.getElementById('encBtn').style.opacity = mode === 'encrypt' ? '1' : '0.6';
+        document.getElementById('decBtn').style.opacity = mode === 'decrypt' ? '1' : '0.6';
+        syncRotation();
+    }
+
+   
+    function runCipher() {
+        const input = document.getElementById('mainInput').value;
+        let s = parseInt(document.getElementById('shiftVal').value) || 0;
+        
+        let effectiveShift = (currentMode === 'encrypt') ? (s % 26) : (26 - (s % 26)) % 26;
+
+        let result = "";
+        for (let i = 0; i < input.length; i++) {
+            let char = input[i];
+            if (char.match(/[a-z]/i)) {
+                const code = input.charCodeAt(i);
+                const isUpperCase = (code >= 65 && code <= 90);
+                const base = isUpperCase ? 65 : 97;
+               
+                char = String.fromCharCode(((code - base + effectiveShift) % 26) + base);
+            }
+            result += char;
+        }
+        document.getElementById('cipherResult').innerText = result;
+    }
+
+    // Initial Start
+    window.onload = () => {
+        initWheels();
+        syncRotation();
+    };
+</script>
+
+</body>
+</html>
